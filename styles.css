@@ -822,3 +822,37 @@ body.high-contrast .stat-chip {
     padding: 7px 9px;
   }
 }
+
+/* Compact vertical scaling for embedded landscape players (e.g. CrazyGames QA iframe) */
+@media (max-height: 600px) {
+  .overlay {
+    padding: 10px 16px;
+  }
+  .title-stack {
+    gap: 9px;
+    max-width: 560px;
+  }
+  .game-title {
+    font-size: clamp(2.2rem, 8.5vh, 3.2rem);
+    white-space: nowrap;
+  }
+  .game-tagline {
+    font-size: 0.88rem;
+  }
+  .btn-primary {
+    min-width: 170px;
+    padding: 11px 26px;
+    font-size: 0.92rem;
+  }
+  .stat-chip {
+    min-width: 74px;
+    padding: 5px 10px;
+  }
+  .card {
+    padding: 18px 20px 16px;
+    gap: 10px;
+  }
+  .card-title {
+    font-size: clamp(2rem, 7vh, 2.8rem);
+  }
+}
