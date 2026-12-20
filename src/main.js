@@ -1,4 +1,5 @@
 import { SoundEngine } from './audio.js';
+import { crazyGames } from './crazygames.js';
 import { SolarSlingEngine } from './engine.js';
 import { SUMMIT_ALT } from './palettes.js';
 
@@ -246,17 +247,23 @@ const engine = new SolarSlingEngine(ui.canvas, sound, {
   },
   onPauseChange(isPaused, alt) {
     if (isPaused) {
+      crazyGames.gameplayStop();
       ui.pauseAlt.textContent = String(alt);
       showOnlyOverlay('pause');
       ui.btnResume.focus({ preventScroll: true });
     } else {
+      crazyGames.gameplayStart();
       showOnlyOverlay('playing');
       ui.canvas.focus({ preventScroll: true });
     }
   },
   onGameOver(res) {
+    crazyGames.gameplayStop();
     const prevBest = getBestForMode(res.mode);
     const isRecord = res.alt > prevBest;
+    if (isRecord && prevBest > 0) {
+      crazyGames.happytime();
+    }
     if (isRecord) {
       if (res.mode === 'chaos') {
         save.bestAltChaos = res.alt;
@@ -298,6 +305,8 @@ const engine = new SolarSlingEngine(ui.canvas, sound, {
     announce(`Run ended at ${res.alt} meters. ${isRecord ? 'New best!' : ''}`);
   },
   onVictory(res) {
+    crazyGames.gameplayStop();
+    crazyGames.happytime();
     save.ascended = true;
     const prevBest = getBestForMode(mode);
     if (res.alt > prevBest) {
@@ -331,6 +340,7 @@ function startRun() {
   engine.setBestData(getBestForMode(mode), getGhostForMode(mode));
   showOnlyOverlay('playing');
   engine.startRun();
+  crazyGames.gameplayStart();
   ui.canvas.focus({ preventScroll: true });
 }
 
@@ -442,11 +452,13 @@ ui.btnVicRestart.addEventListener('click', startRun);
 ui.btnResume.addEventListener('click', () => engine.togglePause());
 ui.btnPause.addEventListener('click', () => engine.togglePause());
 ui.btnPauseMenu.addEventListener('click', () => {
+  crazyGames.gameplayStop();
   engine.returnToTitle();
   showOnlyOverlay('title');
   syncTitleStats();
 });
 ui.btnGoMenu.addEventListener('click', () => {
+  crazyGames.gameplayStop();
   engine.returnToTitle();
   showOnlyOverlay('title');
   syncTitleStats();
@@ -454,6 +466,7 @@ ui.btnGoMenu.addEventListener('click', () => {
 ui.btnOverdrive.addEventListener('click', () => {
   showOnlyOverlay('playing');
   engine.enterOverdrive();
+  crazyGames.gameplayStart();
   ui.canvas.focus({ preventScroll: true });
 });
 
@@ -512,6 +525,7 @@ window.__SOLAR_SLING__ = {
 };
 
 // Boot
+crazyGames.init();
 syncSettingsUI();
 setMode('classic');
 showOnlyOverlay('title');
