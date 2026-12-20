@@ -112,6 +112,7 @@ const save = loadSave();
 let mode = 'classic';
 let lastCombo = 1;
 let sectorBannerTimer = 0;
+let platformMuted = false;
 
 function announce(msg) {
   ui.srStatus.textContent = '';
@@ -129,15 +130,19 @@ function getGhostForMode(m = mode) {
 }
 
 function syncSettingsUI() {
-  sound.setEnabled(save.sound);
+  const effectiveSound = save.sound && !platformMuted;
+  sound.setEnabled(effectiveSound);
   ui.optSound.checked = save.sound;
+  ui.optSound.disabled = platformMuted;
   ui.optGhost.checked = save.showGhost;
   ui.optReducedMotion.checked = save.reducedMotion;
   ui.optHighContrast.checked = save.highContrast;
 
-  ui.btnAudio.setAttribute('aria-pressed', String(!save.sound));
-  ui.iconAudioOn.classList.toggle('hidden', !save.sound);
-  ui.iconAudioOff.classList.toggle('hidden', save.sound);
+  ui.btnAudio.setAttribute('aria-pressed', String(!effectiveSound));
+  ui.btnAudio.disabled = platformMuted;
+  ui.btnAudio.title = platformMuted ? 'Muted by platform' : 'Sound (M)';
+  ui.iconAudioOn.classList.toggle('hidden', !effectiveSound);
+  ui.iconAudioOff.classList.toggle('hidden', effectiveSound);
 
   document.body.classList.toggle('reduced-motion', save.reducedMotion);
   document.body.classList.toggle('high-contrast', save.highContrast);
@@ -525,8 +530,26 @@ window.__SOLAR_SLING__ = {
 };
 
 // Boot
-crazyGames.init();
 syncSettingsUI();
 setMode('classic');
 showOnlyOverlay('title');
 engine.startLoop();
+
+crazyGames
+  .init({
+    onMuteChange(muted) {
+      platformMuted = Boolean(muted);
+      syncSettingsUI();
+    },
+  })
+  .then((ok) => {
+    if (!ok) return;
+    crazyGames.loadingStart();
+    requestAnimationFrame(() => {
+      crazyGames.loadingStop();
+      // If user clicked Play before SDK finished initializing, sync active state
+      if (engine.state === 'playing') {
+        crazyGames.gameplayStart();
+      }
+    });
+  });
